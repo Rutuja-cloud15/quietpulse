@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>QuietPulse</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 10px; text-align: left; }
+    .OK { color: #0a7d32; font-weight: 600; }
+    .SLOW { color: #b45309; font-weight: 600; }
+    .DOWN { color: #b91c1c; font-weight: 600; }
+    button { padding: 8px 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>QuietPulse Status</h2>
+  <button onclick="load()">Run Check</button>
+  <table>
+    <thead><tr><th>URL</th><th>Status</th><th>Latency</th><th>Alert</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    const API = "YOUR_LAMBDA_FUNCTION_URL";
+
+    async function load() {
+      const res = await fetch(API);
+      const data = await res.json();
+      const rows = (data.body || data).map(r => `
+        <tr>
+          <td>${r.url}</td>
+          <td class="${r.status}">${r.status}</td>
+          <td>${r.ms} ms</td>
+          <td>${r.alert ? "ALERT SENT" : "NO SPAM"}</td>
+        </tr>`).join("");
+      document.getElementById("rows").innerHTML = rows;
+    }
+  </script>
+</body>
+</html>
+
