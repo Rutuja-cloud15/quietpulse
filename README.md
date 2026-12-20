@@ -11,5 +11,6 @@ Minimalist uptime & incident triage agent built to cut alert spam.
 - `lambda_handler.py` — AWS Lambda entry point
 - `index.html` — simple status view
 
-## Run locally
-python3 runner.py
+**Cloud-Ready Architecture**
+The repo includes `lambda_handler.py` and `state_ddb.py` structured for serverless AWS Lambda and DynamoDB deployment, alongside the local `server.py` demo runner.
+
