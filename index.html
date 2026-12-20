@@ -1,39 +1,232 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>QuietPulse</title>
+  <title>QuietPulse — Smart Uptime Watchman</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #f5efe6; color: #2b2623; max-width: 760px; margin: 40px auto; padding: 0 16px; }
-    .card { background: #fbf8f3; border: 1px solid #dfd3c3; border-radius: 10px; padding: 20px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-    th, td { border-bottom: 1px solid #e6dccd; padding: 10px; text-align: left; }
-    .OK { color: #2e6f40; font-weight: 600; }
-    .SLOW { color: #9a5b13; font-weight: 600; }
-    .DOWN { color: #9e2a2b; font-weight: 600; }
-    button { background: #6b5344; color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; cursor: pointer; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(145deg, #f5efe6 0%, #eae0d2 100%);
+      color: #2f2a24;
+      margin: 0;
+      padding: 32px 20px;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; }
+
+    /* Hero Card */
+    .hero {
+      background: #fdfaf5;
+      border: 1px solid #e2d6c3;
+      border-radius: 16px;
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 12px 30px rgba(61, 53, 46, 0.08);
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .pulse-orb {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #1b6b3a;
+      box-shadow: 0 0 0 0 rgba(27, 107, 58, 0.5);
+      animation: pulse 2s infinite;
+    }
+    .pulse-orb.down {
+      background: #a61b1b;
+      box-shadow: 0 0 0 0 rgba(166, 27, 27, 0.55);
+      animation: pulseRed 1.3s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(27, 107, 58, 0.5); }
+      70% { box-shadow: 0 0 0 14px rgba(27, 107, 58, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(27, 107, 58, 0); }
+    }
+    @keyframes pulseRed {
+      0% { box-shadow: 0 0 0 0 rgba(166, 27, 27, 0.55); }
+      70% { box-shadow: 0 0 0 16px rgba(166, 27, 27, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(166, 27, 27, 0); }
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .tagline { margin: 4px 0 0; font-size: 13px; color: #6c6256; }
+
+    .controls { display: flex; gap: 10px; align-items: center; }
+    button {
+      background: #3d352e; color: #fdfaf5; border: none;
+      padding: 10px 16px; border-radius: 10px; cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: transform 0.15s, background 0.15s;
+    }
+    button:hover { background: #26211c; transform: translateY(-1px); }
+    button.secondary { background: #e8dfd1; color: #2f2a24; }
+    button.secondary.active { background: #1b6b3a; color: #fff; }
+
+    /* Before vs After Comparison */
+    .grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: #fdfaf5; border: 1px solid #e2d6c3; border-radius: 14px;
+      padding: 18px; box-shadow: 0 6px 18px rgba(61, 53, 46, 0.05);
+      transition: transform 0.2s;
+    }
+    .stat:hover { transform: translateY(-3px); }
+    .stat .label { font-size: 12px; color: #6c6256; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat .num { font-size: 32px; font-weight: 700; margin: 6px 0 2px; }
+    .stat .sub { font-size: 12px; color: #8a7f71; }
+    .bad .num { color: #a61b1b; }
+    .good .num { color: #1b6b3a; }
+
+    /* Main Panel */
+    .card {
+      background: #fdfaf5; border: 1px solid #e2d6c3; border-radius: 16px;
+      padding: 22px; box-shadow: 0 12px 30px rgba(61, 53, 46, 0.07);
+      margin-bottom: 18px;
+    }
+    .card h3 { margin: 0 0 12px; font-size: 15px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #e8dfd1; padding: 12px 8px; text-align: left; font-size: 14px; }
+    th { color: #6c6256; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .OK { background: #e3f5ea; color: #1b6b3a; }
+    .SLOW { background: #fef3c7; color: #a15c07; }
+    .DOWN { background: #fee2e2; color: #a61b1b; }
+    .alert-yes { background: #a61b1b; color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .alert-no { background: #ebe4d8; color: #5c5348; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+    /* Live Story Log */
+    .log {
+      font-family: ui-monospace, monospace; font-size: 12px;
+      background: #2f2a24; color: #f5efe6; border-radius: 10px;
+      padding: 14px; max-height: 150px; overflow-y: auto; line-height: 1.7;
+    }
+    .log .mute { color: #a89f91; }
+    .log .fire { color: #fca5a5; font-weight: 700; }
+    .log .ok { color: #86efac; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>QuietPulse Status</h2>
-    <button onclick="load()">Run Check</button>
-    <table>
-      <thead><tr><th>URL</th><th>Status</th><th>Latency</th><th>Alert</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
+  <div class="wrap">
+    <div class="hero">
+      <div class="brand">
+        <div class="pulse-orb" id="orb"></div>
+        <div>
+          <h1>QuietPulse</h1>
+          <p class="tagline">Smart uptime watchman — alerts you once, blocks the spam.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="secondary" id="autoBtn" onclick="toggleAuto()">Auto Check: OFF</button>
+        <button onclick="runCheck()">Run Check Now</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="stat">
+        <div class="label">Total Checks Run</div>
+        <div class="num" id="totalChecks">0</div>
+        <div class="sub">Every scan updates state</div>
+      </div>
+      <div class="stat bad">
+        <div class="label">Normal Tool Alerts</div>
+        <div class="num" id="normalAlerts">0</div>
+        <div class="sub">Spams on every failure</div>
+      </div>
+      <div class="stat good">
+        <div class="label">QuietPulse Alerts</div>
+        <div class="num" id="quietAlerts">0</div>
+        <div class="sub">Zero repeat spam</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Live Website Status</h3>
+      <table>
+        <thead>
+          <tr><th>Website / API</th><th>Status</th><th>Speed</th><th>Action</th></tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="4" style="color:#8a7f71;">Click <b>Run Check Now</b> or turn on <b>Auto Check</b> to watch QuietPulse work.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>What QuietPulse Is Doing (Plain English)</h3>
+      <div class="log" id="log">
+        <div class="mute">Ready. Waiting for first check...</div>
+      </div>
+    </div>
   </div>
+
   <script>
-    const API = "/check";
-    async function load() {
-      const res = await fetch(API);
-      const data = await res.json();
-      const list = typeof data.body === "string" ? JSON.parse(data.body) : (data.body || data);
-      document.getElementById("rows").innerHTML = list.map(r => `
-        <tr><td>${r.url}</td><td class="${r.status}">${r.status}</td><td>${r.ms} ms</td><td>${r.alert ? "ALERT SENT" : "NO SPAM"}</td></tr>
-      `).join("");
+    let checks = 0, normalCount = 0, quietCount = 0, timer = null;
+
+    function addLog(text, cls = "") {
+      const log = document.getElementById("log");
+      if (log.children.length === 1 && log.children[0].classList.contains("mute")) log.innerHTML = "";
+      const time = new Date().toLocaleTimeString();
+      log.innerHTML = `<div class="${cls}">[${time}] ${text}</div>` + log.innerHTML;
+    }
+
+    async function runCheck() {
+      try {
+        const res = await fetch("/check");
+        const list = await res.json();
+        checks++;
+
+        let anyDown = false;
+        document.getElementById("rows").innerHTML = list.map(r => {
+          if (r.status === "DOWN") {
+            anyDown = true;
+            normalCount++;
+            if (r.alert) {
+              quietCount++;
+              addLog(`🚨 NEW outage on ${r.url} — Sent 1 alert.`, "fire");
+            } else {
+              addLog(`🔇 Still DOWN: ${r.url} — Repeat alert blocked (no spam).`, "mute");
+            }
+          } else {
+            addLog(`✅ ${r.url} is healthy (${r.ms} ms).`, "ok");
+          }
+          return `
+            <tr>
+              <td>${r.url}</td>
+              <td><span class="badge ${r.status}">${r.status}</span></td>
+              <td>${r.ms} ms</td>
+              <td>${r.alert ? '<span class="alert-yes">ALERT SENT</span>' : '<span class="alert-no">NO SPAM</span>'}</td>
+            </tr>`;
+        }).join("");
+
+        document.getElementById("orb").classList.toggle("down", anyDown);
+        document.getElementById("totalChecks").textContent = checks;
+        document.getElementById("normalAlerts").textContent = normalCount;
+        document.getElementById("quietAlerts").textContent = quietCount;
+      } catch (e) {
+        addLog("Could not reach server.py — make sure it is running.", "fire");
+      }
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById("autoBtn");
+      if (timer) {
+        clearInterval(timer); timer = null;
+        btn.textContent = "Auto Check: OFF";
+        btn.classList.remove("active");
+      } else {
+        runCheck();
+        timer = setInterval(runCheck, 4000);
+        btn.textContent = "Auto Check: ON (4s)";
+        btn.classList.add("active");
+      }
     }
   </script>
 </body>
 </html>
+
 
